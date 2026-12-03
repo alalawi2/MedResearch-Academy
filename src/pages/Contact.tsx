@@ -1,27 +1,30 @@
 import Layout from '../components/Layout';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { contactSubjects as subjects } from '../../shared/contact-subjects';
 import { Link, useSearchParams } from 'react-router-dom';
 
 export default function Contact() {
   const [params] = useSearchParams();
   const requested = params.get('subject') || '';
-  const subjects = ['Joining a program','Research mentorship','Collaboration inquiry','Bayan platform','Wardwise pilot','Study participation or technical support','Privacy or withdrawal request','General inquiry'];
-  const selected = requested === 'Virtual Research Series Inquiry' ? 'Joining a program' : subjects.includes(requested) ? requested : '';
+  const selected = requested === 'Virtual Research Series Inquiry' ? 'Joining a program' : subjects.some(subject => subject === requested) ? requested : '';
   const [status, setStatus] = useState<'idle'|'sending'|'sent'|'error'>('idle');
   const [form, setForm] = useState({ name:'', email:'', subject:selected, message:requested === 'Virtual Research Series Inquiry' ? 'I would like information about the next Virtual Research Series cohort, including dates, fees and certificate requirements.' : '' });
 
+  const website = useRef<HTMLInputElement>(null);
+  const requestId = useRef<string | null>(null);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (status === 'sending') return;
     setStatus('sending');
     try {
-      const res = await fetch('https://formspree.io/f/mojavboe', {
+      requestId.current ??= crypto.randomUUID();
+      const res = await fetch('/api/contact-message', {
         method:'POST',
         signal: AbortSignal.timeout(15000),
         headers:{'Content-Type':'application/json','Accept':'application/json'},
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, requestId: requestId.current, website: website.current?.value || '' }),
       });
-      if (res.ok) { setStatus('sent'); setForm({name:'',email:'',subject:'',message:''}); }
+      if (res.ok && (await res.json()).ok === true) { requestId.current = null; setStatus('sent'); setForm({name:'',email:'',subject:'',message:''}); }
       else setStatus('error');
     } catch { setStatus('error'); }
   };
@@ -87,6 +90,10 @@ export default function Contact() {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} style={{display:'flex',flexDirection:'column',gap:18}}>
+                  <div aria-hidden="true" style={{position:'absolute', width:1, height:1, overflow:'hidden', clipPath:'inset(50%)'}}>
+                    <label htmlFor="contact-website">Leave this field blank</label>
+                    <input ref={website} id="contact-website" name="website" tabIndex={-1} autoComplete="off" />
+                  </div>
                   <div className="contact-fields">
                     {['name','email'].map(field => (
                       <div key={field}>
@@ -134,7 +141,7 @@ export default function Contact() {
                     </div>
                   )}
 
-                  <p id="contact-privacy" style={{fontSize:14}}>This form sends your name, email and message through Formspree to the academy. Do not include patient identifiers, passwords, assessment answers or medical documents. For access problems, name the study and describe the issue without sensitive details. <Link to="/privacy">Read the privacy notice</Link>. This is not an emergency or clinical advice service.</p>
+                  <p id="contact-privacy" style={{fontSize:14}}>This form sends your name, email and message through Resend to the academy. Do not include patient identifiers, passwords, assessment answers or medical documents. For access problems, name the study and describe the issue without sensitive details. <Link to="/privacy">Read the privacy notice</Link>. This is not an emergency or clinical advice service.</p>
                   <button type="submit" className="btn btn-primary btn-lg" disabled={status === 'sending'} style={{width:'100%'}}>
                     {status === 'sending' ? 'Sending…' : 'Send Message →'}
                   </button>
