@@ -15,6 +15,41 @@ export default function WallOfImpact() {
       <section className="section">
         <div className="container" style={{maxWidth:900}}>
 
+          <article id="mohammed-al-habsi" aria-labelledby="mohammed-al-habsi-title" style={{background:'white',borderRadius:20,border:'1px solid var(--border)',overflow:'hidden',marginBottom:48,boxShadow:'0 4px 24px rgba(0,0,0,0.07)'}}>
+            <header style={{background:'var(--primary)',padding:'24px 28px',color:'white'}}>
+              <p style={{color:'#e2e8f0',fontSize:12,margin:'0 0 6px'}}>Research Success Story · December 2026</p>
+              <h2 id="mohammed-al-habsi-title" style={{color:'white',fontFamily:'var(--font-serif)',fontSize:'clamp(1.5rem,4vw,2rem)',margin:0}}>Mohammed Al Habsi — Five Awards Across Four Countries</h2>
+            </header>
+            <figure style={{margin:0}}>
+              <img src="/images/mohammed-al-habsi-gis-2026.jpg" alt="Mohammed Al Habsi receiving the GIS 2026 Best Oral Presentation award on stage in Dubai" width="2048" height="1365" loading="lazy" style={{width:'100%',height:'auto',display:'block'}} />
+              <figcaption style={{padding:'12px 28px',fontSize:13,color:'#475569',background:'#f8fafc'}}>Best Oral Presentation, GIS 2026 Annual Conference, Dubai. Photograph supplied by Mohammed Al Habsi.</figcaption>
+            </figure>
+            <div style={{padding:'clamp(20px,5vw,40px)'}}>
+              <p style={{color:'#475569',fontSize:15,lineHeight:1.7,marginTop:0,marginBottom:24}}>Mohammed Al Habsi is a recent graduate of the College of Medicine and Health Sciences at Sultan Qaboos University (SQU) and is currently a medical intern.</p>
+              <h3 style={{color:'var(--primary)',fontSize:'1.2rem'}}>A rising talent. A journey to be proud of.</h3>
+              <p style={{color:'#334155',lineHeight:1.8}}>We are proud to celebrate Mohammed’s achievements at this early stage of his medical career. His journey is an inspiring reminder to fellow students and young doctors: you do not have to wait until later in your career to make a meaningful contribution to research. We look forward to seeing where his curiosity and dedication take him next.</p>
+              <h3 style={{color:'var(--primary)',fontSize:'1.2rem'}}>A research journey recognised across the region</h3>
+              <p style={{color:'#334155',lineHeight:1.8}}>From a first prize in Jordan in February 2024 to an oral presentation award in Dubai in November 2026, Mohammed’s research journey has earned recognition in Jordan, Qatar, Saudi Arabia and the UAE. His milestones span oral presentations, a poster presentation and an abstract award.</p>
+              <h3 style={{color:'var(--primary)',fontSize:'1.2rem',marginTop:28}}>Awards and recognition</h3>
+              <ol style={{paddingLeft:22,color:'#334155',lineHeight:1.7}}>
+                {[
+                  ['November 2026', 'Best Oral Presentation', 'GIS 2026 Annual Conference', 'Dubai, UAE'],
+                  ['September 2026', 'Best of the Best Abstract', 'TCTplus Middle East 2026', 'Riyadh, Saudi Arabia'],
+                  ['April 2026', 'Best Oral Presentation', '10th Health Professions Conference', 'Riyadh, Saudi Arabia'],
+                  ['November 2025', 'Best Poster Presentation', 'GHA Conference 2025', 'Doha, Qatar'],
+                  ['February 2024', 'First Prize', 'IFMSA EMR20 Research Symposium', 'Jordan'],
+                ].map(([date, award, conference, location]) => (
+                  <li key={conference} style={{padding:'12px 0',borderBottom:'1px solid var(--border)'}}>
+                    <strong style={{color:'var(--primary)'}}>{award}</strong><br />
+                    {conference}<br />
+                    <span style={{fontSize:14}}>{location} · {date}</span>
+                  </li>
+                ))}
+              </ol>
+              <p style={{fontSize:13,color:'#475569',marginTop:24,marginBottom:0}}>Achievements shared by Mohammed Al Habsi with MedResearch Academy in December 2026.</p>
+            </div>
+          </article>
+
           {/* Dr. Salim */}
           <div style={{background:'white',borderRadius:20,border:'1px solid var(--border)',overflow:'hidden',marginBottom:48,boxShadow:'0 4px 24px rgba(0,0,0,0.07)'}}>
             <div style={{background:'linear-gradient(90deg,var(--primary),#2d5f8a)',padding:'20px 28px',display:'flex',alignItems:'center',gap:12}}>
