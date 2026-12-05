@@ -23,6 +23,24 @@ export default function Home() {
           <article><p className="editorial-kicker">Already participating?</p><h2>Your study, one place.</h2><p>Access assessments and study tools through your participant or research-team portal.</p><Link className="editorial-link" to="/sign-in">Participant & team sign in ↗</Link><Link className="editorial-small-link" to="/contact?subject=Study%20participation%20or%20technical%20support">Need help accessing a study?</Link></article>
         </aside>
       </div>
+      <section className="editorial-section" aria-labelledby="media-title">
+        <div className="editorial-section-heading"><div><p className="editorial-kicker">On stage & in conversation</p><h2 id="media-title">Ideas beyond the academy</h2></div><Link className="editorial-link" to="/news">All news & media ↗</Link></div>
+        <div className="editorial-desk">
+          <article>
+            <p className="editorial-kicker">Berlin · <time dateTime="2026-11-06">6 November 2026</time></p>
+            <h3>Bayan: Medical Education Without Borders</h3>
+            <iframe src="https://www.youtube.com/embed/yM4mUruCxCk" title="Dr. Abdullah Al Alawi’s Bayan pitch at Falling Walls Berlin 2026" loading="lazy" style={{ width: '100%', aspectRatio: '16 / 9', border: 0 }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+            <p>After winning first place at Falling Walls Lab Oman, Dr. Abdullah Al Alawi took Bayan to the finals in Berlin—presenting his vision for widening access to medical education.</p>
+            <a className="editorial-link" href="https://www.youtube.com/watch?v=yM4mUruCxCk" target="_blank" rel="noopener noreferrer">Watch the Berlin pitch ↗</a>
+            <p className="editorial-footnote">Video hosted by MedResearch Academy. Event and original broadcast: Falling Walls Foundation.</p>
+          </article>
+          <div className="editorial-updates">
+            <article><time dateTime="2026-11-24">24 November 2026 · Innovation Café</time><h3><a href="https://www.youtube.com/watch?v=gmp1uKbJ538" target="_blank" rel="noopener noreferrer">A conversation on healthcare innovation</a></h3><p>Dr. Abdullah Al Alawi discusses intelligent algorithms and healthcare innovation in this Arabic-language interview.</p><p className="editorial-footnote">Original publisher: Oman’s Research and Innovation Authority.</p></article>
+            <article><time dateTime="2026-09-08">8 September 2026 · Oman FM</time><h3><a href="https://www.instagram.com/omanfm.om/p/DdBgqEGAwoL/" target="_blank" rel="noopener noreferrer">Rethinking clinical documentation</a></h3><p>A discussion with Tuqa Al Lawati about the time clinicians spend on notes and reports, and opportunities for automation.</p><p className="editorial-footnote">Original post: Oman FM, in collaboration with Bayan AI Technologies.</p></article>
+            <article><time dateTime="2026-09-03">3 September 2026 · Al Wisal</time><h3><a href="https://www.youtube.com/watch?v=s7jy5L9Z7gw" target="_blank" rel="noopener noreferrer">Closing the gap in medical education</a></h3><p>The award-winning idea behind Bayan, discussed on ساعة الظهيرة.</p><p className="editorial-footnote">Programme: Al Wisal Radio. Recording published by Oman’s Research and Innovation Authority.</p></article>
+          </div>
+        </div>
+      </section>
       <section className="editorial-section" aria-labelledby="innovation-title">
         <p className="editorial-kicker">Research into practice</p>
         <h2 id="innovation-title">Learn, investigate, build—and evaluate.</h2>
