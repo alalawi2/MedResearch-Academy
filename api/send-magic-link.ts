@@ -14,7 +14,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const { email, redirectTo, purpose } = req.body || {};
   const staffRequest = purpose === 'staff-login' || purpose === 'staff-reset';
-  if (purpose !== undefined && !staffRequest) return res.status(400).json({ error: 'Invalid purpose' });
+  const reset = purpose === 'resident-reset';
+  if (purpose !== undefined && !staffRequest && !reset) return res.status(400).json({ error: 'Invalid purpose' });
   if (typeof email!=='string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return res.status(400).json({ error: 'Valid email is required' });
   if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !RESEND_API_KEY) {
     return res.status(503).json({ error: 'Email service is unavailable. Please contact the study administrator.' });
@@ -38,6 +39,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
 
   try {
+    if (reset) {
+      // Only the verified login identity can receive recovery, never a study contact alias.
+      for (let page = 1; ; page++) {
+        const { data: batch, error } = await supabase.auth.admin.listUsers({ page, perPage: 500 });
+        if (error) throw new Error('Login lookup failed');
+        const account = batch.users.find(u => u.email?.toLowerCase() === normalizedEmail);
+        if (account) {
+          const { data: residents, error: lookup } = await supabase.from('burnout_participants')
+            .select('id').eq('auth_user_id', account.id).eq('status', 'active').limit(2);
+          if (lookup) throw new Error('Participant lookup failed');
+          if (!account.email_confirmed_at || residents?.length !== 1) return res.status(200).json({ success: true });
+          break;
+        }
+        if (!batch.nextPage) return res.status(200).json({ success: true });
+      }
+      safeRedirect = new URL('/resident/set-password', SITE_URL).href;
+    }
     if (staffRequest) {
       const { data: staff, error: staffError } = await supabase.from('staff')
         .select('auth_user_id').ilike('email', normalizedEmail.replace(/[\\%_]/g, '\\$&')).eq('active', true).maybeSingle();
@@ -50,7 +68,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     // Generate magic link via Supabase Admin API
     const { data, error } = await supabase.auth.admin.generateLink({
-      type: purpose === 'staff-reset' ? 'recovery' : 'magiclink',
+      type: reset || purpose === 'staff-reset' ? 'recovery' : 'magiclink',
       email: normalizedEmail,
       options: {
         redirectTo: safeRedirect,
@@ -62,7 +80,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(503).json({ error: 'Unable to generate an access link. Please try again later.' });
     }
 
-    const magicLink = data?.properties?.action_link;
+    const magicLink = reset && data?.properties?.hashed_token
+      ? new URL('/resident/recover#code=' + encodeURIComponent(data.properties.hashed_token), SITE_URL).href
+      : data?.properties?.action_link;
     if (!magicLink) {
       return res.status(500).json({ error: 'Failed to generate magic link' });
     }
@@ -77,8 +97,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       body: JSON.stringify({
         from: `${staffRequest ? 'MedResearch Academy' : 'OMSB Burnout Study'} <info@medresearch-academy.om>`,
         to: [normalizedEmail],
-        subject: staffRequest ? `MedResearch Academy - ${purpose === 'staff-reset' ? 'Reset your password' : 'Your login link'}` : 'OMSB Burnout Study — Your Login Link',
-        html: staffRequest ? `<h1>MedResearch Academy</h1><p>${purpose === 'staff-reset' ? 'Use the link below to choose a new password.' : 'Use the link below to sign in to the research dashboard.'}</p><p><a href="${magicLink.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${purpose === 'staff-reset' ? 'Reset password' : 'Sign in'}</a></p><p>This link is single-use. If you did not request it, ignore this email.</p>` : `<div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; color: #333;">
+        subject: reset ? 'MedResearch Academy — Reset your resident password' : staffRequest ? `MedResearch Academy - ${purpose === 'staff-reset' ? 'Reset your password' : 'Your login link'}` : 'OMSB Burnout Study — Your Login Link',
+        html: reset ? `<h1>Resident password reset</h1><p><a href="${magicLink.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">Choose a new password</a></p><p>Use the newest link once, in your browser. If you did not request this, ignore this message.</p>` : staffRequest ? `<h1>MedResearch Academy</h1><p>${purpose === 'staff-reset' ? 'Use the link below to choose a new password.' : 'Use the link below to sign in to the research dashboard.'}</p><p><a href="${magicLink.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${purpose === 'staff-reset' ? 'Reset password' : 'Sign in'}</a></p><p>This link is single-use. If you did not request it, ignore this email.</p>` : `<div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; color: #333;">
 <div style="background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); padding: 24px; border-radius: 12px 12px 0 0; text-align: center;">
 <h1 style="color: white; margin: 0; font-size: 18px;">OMSB Burnout Study</h1>
 <p style="color: rgba(255,255,255,0.7); margin: 6px 0 0; font-size: 13px;">Secure Login Link</p>
@@ -97,8 +117,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     if (!emailRes.ok) {
-      const errText = await emailRes.text();
-      console.error('Resend error:', errText);
+      console.error('Resend error:', emailRes.status);
       return res.status(500).json({ error: 'Failed to send email' });
     }
 

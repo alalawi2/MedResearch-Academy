@@ -139,6 +139,7 @@ export default function App() {
 
           {/* ── Resident Portal ── */}
           <Route path="/resident/login" element={<ResidentLogin />} />
+          <Route path="/resident/recover" element={<ResidentLogin />} />
           <Route path="/resident" element={<ResidentLayout />}>
             <Route path="dashboard" element={<ResidentDashboard />} />
             <Route path="demographics" element={<DemographicsForm />} />

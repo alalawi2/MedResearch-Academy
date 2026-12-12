@@ -3,9 +3,36 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { supabase, supabaseConfigured } from '../../lib/supabase';
 
-type Mode = 'password' | 'magic' | 'magic-sent';
+type Mode = 'password' | 'magic' | 'magic-sent' | 'reset' | 'reset-sent';
+
+function RecoveryConfirmation() {
+  const [code] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('code'));
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(!code);
+  useEffect(() => { window.history.replaceState(window.history.state, '', '/resident/recover'); }, []);
+  async function confirm() {
+    if (!code || busy) return;
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({ token_hash: code, type: 'recovery' });
+      if (error || !data.session) throw new Error();
+      window.location.replace('/resident/set-password');
+    } catch { setFailed(true); setBusy(false); }
+  }
+  return <main style={{maxWidth:420,margin:'12vh auto',padding:24}}>
+    <h1>Reset resident password</h1>
+    {failed ? <p role="alert">This link could not be verified. <Link to="/resident/login">Return to login</Link> and choose Forgot password? to request a new link.</p>
+      : <><p>Continue only if you requested this email. This will sign you in to the account that requested the reset.</p>
+        <button className="btn btn-primary" disabled={busy} onClick={confirm}>{busy ? 'Checking link…' : 'Continue to password reset'}</button></>}
+  </main>;
+}
 
 export default function ResidentLogin() {
+  if (window.location.pathname === '/resident/recover') return <RecoveryConfirmation />;
+  return <LoginForm />;
+}
+
+function LoginForm() {
   const { user, residentProfile, staff, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,12 +65,13 @@ export default function ResidentLogin() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: email.trim(),
+          purpose: mode === 'reset' ? 'resident-reset' : undefined,
           redirectTo: `${window.location.origin}/resident/dashboard`,
         }),
       });
       const data = await res.json();
       if (!res.ok) setError(data.error || 'Failed to send login link.');
-      else setMode('magic-sent');
+      else setMode(mode === 'reset' ? 'reset-sent' : 'magic-sent');
     } catch (err: any) {
       setError(err?.message || 'Network error.');
     }
@@ -88,7 +116,7 @@ export default function ResidentLogin() {
           <img src="/images/logo_final_v2.png" alt="MedResearch Academy" style={{height:48,marginBottom:16}} />
           <h1 style={{fontSize:'1.5rem',fontFamily:'var(--font-serif)',color:'var(--primary)',marginBottom:8}}>Resident Portal</h1>
           <p style={{fontSize:13,color:'var(--text-muted)',lineHeight:1.6}}>
-            Welcome, study participant. Sign in with the email you enrolled with.
+            Welcome, study participant. Sign in with your verified resident login email.
           </p>
         </div>
 
@@ -113,14 +141,15 @@ export default function ResidentLogin() {
             <button onClick={handleSignOut} className="btn btn-outline" style={{width:'100%',justifyContent:'center'}}>Sign Out</button>
           </div>
 
-        ) : mode === 'magic-sent' ? (
+        ) : mode === 'magic-sent' || mode === 'reset-sent' ? (
           <div style={{background:'#f0fdf4',border:'1px solid #bbf7d0',borderRadius:12,padding:'20px',textAlign:'center'}}>
             <div style={{fontSize:28,marginBottom:8}}>📧</div>
             <div style={{fontWeight:700,color:'#166534',marginBottom:6}}>Check your email</div>
             <div style={{fontSize:13,color:'#166534',lineHeight:1.6}}>
-              We sent a login link to <strong>{email}</strong>.<br />Click the link to access the resident portal.
+              {mode === 'reset-sent' ? 'If this email matches an active resident login, a reset link will arrive shortly. Check spam and use only the newest link.' : <>We sent a login link to <strong>{email}</strong>.<br />Click the link to access the resident portal.</>}
+              <p><Link to="/contact?subject=Study%20participation%20or%20technical%20support">No email or expired link? Contact study support</Link></p>
             </div>
-            <button onClick={() => switchMode('magic')} style={{marginTop:16,background:'none',border:'none',color:'var(--primary)',cursor:'pointer',fontSize:13,fontWeight:600}}>
+            <button onClick={() => switchMode('password')} style={{marginTop:16,background:'none',border:'none',color:'var(--primary)',cursor:'pointer',fontSize:13,fontWeight:600}}>
               ← Back to login
             </button>
           </div>
@@ -146,6 +175,7 @@ export default function ResidentLogin() {
               style={{width:'100%',justifyContent:'center',padding:'14px',fontSize:15,opacity:submitting?0.6:1}}>
               {submitting ? 'Signing in...' : 'Sign In'}
             </button>
+            <button type="button" disabled={submitting} onClick={() => switchMode('reset')} style={{width:'100%',marginTop:16,background:'none',border:0,color:'var(--primary)',cursor:'pointer',fontWeight:600}}>Forgot password?</button>
             <button type="button" onClick={() => switchMode('magic')}
               style={{width:'100%',marginTop:10,background:'none',border:'none',color:'var(--primary)',cursor:'pointer',fontSize:13,fontWeight:600}}>
               ← Use magic link instead
@@ -155,6 +185,7 @@ export default function ResidentLogin() {
         ) : (
           /* magic link mode (default) */
           <form onSubmit={handleMagicLink}>
+            {mode === 'reset' && <p>Reset your password using the email you sign in with. This may differ from your study contact email.</p>}
             <label style={{display:'block',fontSize:12,fontWeight:600,color:'var(--text-muted)',textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:6}}>
               Email address
             </label>
@@ -165,7 +196,7 @@ export default function ResidentLogin() {
             {error && <div style={{background:'#fef2f2',border:'1px solid #fecaca',borderRadius:8,padding:'10px 14px',fontSize:13,color:'#991b1b',marginBottom:12}}>{error}</div>}
             <button type="submit" disabled={submitting} className="btn btn-primary"
               style={{width:'100%',justifyContent:'center',padding:'14px',fontSize:15,opacity:submitting?0.6:1}}>
-              {submitting ? 'Sending...' : 'Send Login Link'}
+              {submitting ? 'Sending...' : mode === 'reset' ? 'Send reset link' : 'Send Login Link'}
             </button>
             <button type="button" onClick={() => switchMode('password')}
               style={{width:'100%',marginTop:10,background:'none',border:'none',color:'var(--primary)',cursor:'pointer',fontSize:13,fontWeight:600}}>

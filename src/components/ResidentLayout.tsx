@@ -367,6 +367,8 @@ export default function ResidentLayout() {
     );
   }
 
+  if (location.pathname === '/resident/set-password') return <main style={{padding: 20}}><Outlet /></main>;
+
   if (!residentProfile.demographics_completed && location.pathname !== '/resident/demographics') {
     return <Navigate to="/resident/demographics" replace />;
   }
