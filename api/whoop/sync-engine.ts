@@ -21,13 +21,20 @@ async function request(url:string,options:any={}){
  throw new Error('WHOOP request failed');
 }
 async function accessToken(db:any,resident:string,force=false){
- const {data:t}=checked(await db.from('whoop_tokens').select('id,access_token,refresh_token,expires_at').eq('resident_id',resident).maybeSingle()) as any;
+ const {data:t}=checked(await db.from('whoop_tokens').select('id,access_token,refresh_token,expires_at,updated_at,consecutive_failures').eq('resident_id',resident).maybeSingle()) as any;
  if(!t)throw new Error('connection_missing');
  if(!force&&new Date(t.expires_at).getTime()>Date.now()+120000)return t.access_token;
- if(!t.refresh_token)throw new Error('reconnect_required');
+ async function failedRefresh():Promise<never>{
+  const failures=(t.consecutive_failures??0)+1;
+  // Do not overwrite a newer authorization completed during this request.
+  const q=db.from('whoop_tokens').update({consecutive_failures:failures,...(failures>=3?{token_status:'revoked'}:{})}).eq('id',t.id);
+  checked(await (t.updated_at?q.eq('updated_at',t.updated_at):q.is('updated_at',null)));
+  throw new Error('reconnect_required');
+ }
+ if(!t.refresh_token)return failedRefresh();
  let value:any;
  try{value=await request('https://api.prod.whoop.com/oauth/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:t.refresh_token,client_id:process.env.WHOOP_CLIENT_ID!,client_secret:process.env.WHOOP_CLIENT_SECRET!})});}
- catch(e:any){if(e.message==='WHOOP_HTTP_400')throw new Error('reconnect_required');throw e;}
+ catch(e:any){if(e.message==='WHOOP_HTTP_400'||e.message==='reconnect_required')return failedRefresh();throw e;}
  checked(await db.from('whoop_tokens').update({access_token:value.access_token,refresh_token:value.refresh_token??t.refresh_token,expires_at:new Date(Date.now()+value.expires_in*1000).toISOString(),token_status:'active',consecutive_failures:0,updated_at:new Date().toISOString()}).eq('id',t.id));
  return value.access_token;
 }
