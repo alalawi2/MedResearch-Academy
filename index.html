@@ -40,9 +40,18 @@
       "sameAs": ["https://www.youtube.com/channel/UC3ZCsfUsoKGmvgJvrF6HWAw", "https://x.com/Medresearch_om"]
     }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+    <script>
+      if (location.pathname === '/surveys') {
+        const url = '%VITE_SUPABASE_URL%';
+        if (url.startsWith('https://')) {
+          const link = document.createElement('link');
+          link.rel = 'preconnect';
+          link.href = new URL(url).origin;
+          link.crossOrigin = 'anonymous';
+          document.head.append(link);
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -383,7 +383,7 @@ export default function ResidentLayout() {
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-muted)' }}>
       <header style={{ background: 'white', borderBottom: '1px solid var(--border)', padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 50 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img src="/images/logo_final_v2.png" alt="MedResearch" style={{ height: 28 }} />
+          <img src="/images/academy-logo.webp" alt="MedResearch" style={{ height: 28 }} />
           <div>
             <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--primary)', lineHeight: 1.3 }}>{residentProfile.full_name}</div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>ID: {residentProfile.study_participant_id}</div>

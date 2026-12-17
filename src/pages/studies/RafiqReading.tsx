@@ -131,7 +131,7 @@ export default function RafiqReading() {
         <div className="container" style={{maxWidth:860}}>
           <h2 style={{fontSize:'1.8rem',color:'var(--primary)',marginBottom:20}}>Competition &amp; Context</h2>
           <div style={{background:'var(--bg-muted)',borderRadius:16,padding:'32px',border:'1px solid var(--border)',marginBottom:24}}>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:24}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:24}}>
               <div>
                 <div style={{fontSize:11,fontWeight:700,color:'var(--text-muted)',textTransform:'uppercase',letterSpacing:'0.05em',marginBottom:6}}>Competition</div>
                 <div style={{fontSize:15,fontWeight:600,color:'var(--text)'}}>Dyslexia AI Innovation Award 2026</div>
@@ -226,7 +226,7 @@ export default function RafiqReading() {
       <section className="section section-muted">
         <div className="container" style={{maxWidth:860}}>
           <h2 style={{fontSize:'1.8rem',color:'var(--primary)',marginBottom:20}}>Limitations &amp; Ethical Considerations</h2>
-          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:24}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:24}}>
             <div style={{background:'white',borderRadius:16,padding:'24px',border:'1px solid var(--border)'}}>
               <h3 style={{color:'#c0392b',fontSize:'1.05rem',marginBottom:12}}>Current Limitations</h3>
               <ul style={{color:'var(--text-muted)',fontSize:13,lineHeight:2,paddingLeft:18}}>

@@ -62,7 +62,7 @@ export default function DashboardLayout() {
       {/* ── Sidebar ── */}
       <aside style={{width:240,background:'#ffffff',color:'#000',display:'flex',flexDirection:'column',position:'fixed',top:0,bottom:0,left:0,zIndex:50,borderRight:'1px solid #e2e8f0'}}>
         <div style={{padding:'20px 20px 12px'}}>
-          <img src="/images/logo_transparent.png" alt="MedResearch" style={{height:36,marginBottom:12}} />
+          <img src="/images/academy-footer.webp" alt="MedResearch" style={{height:36,marginBottom:12}} />
           <div style={{fontSize:11,color:'#64748b',textTransform:'uppercase',letterSpacing:'0.08em',marginBottom:4,fontWeight:700}}>Dashboard</div>
           <div style={{fontSize:14,fontWeight:700,color:'#0f172a',lineHeight:1.4}}>{currentStudy.study_slug === 'resident-burnout' ? 'Burnout Study' : currentStudy.study_slug}</div>
         </div>

@@ -113,7 +113,7 @@ function LoginForm() {
     <div style={{minHeight:'100vh',background:'var(--bg-muted)',display:'flex',alignItems:'center',justifyContent:'center',padding:24}}>
       <div style={{maxWidth:420,width:'100%',background:'white',borderRadius:20,padding:'48px 36px',boxShadow:'0 12px 48px rgba(26,58,92,0.12)',border:'1px solid var(--border)'}}>
         <div style={{textAlign:'center',marginBottom:28}}>
-          <img src="/images/logo_final_v2.png" alt="MedResearch Academy" style={{height:48,marginBottom:16}} />
+          <img src="/images/academy-logo.webp" alt="MedResearch Academy" style={{height:48,marginBottom:16}} />
           <h1 style={{fontSize:'1.5rem',fontFamily:'var(--font-serif)',color:'var(--primary)',marginBottom:8}}>Resident Portal</h1>
           <p style={{fontSize:13,color:'var(--text-muted)',lineHeight:1.6}}>
             Welcome, study participant. Sign in with your verified resident login email.

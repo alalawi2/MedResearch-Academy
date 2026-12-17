@@ -4,23 +4,42 @@ import { supabase, supabaseConfigured } from '../lib/supabase';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
+async function fetchSurveys() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const { data, error } = await supabase
+      .from('surveys')
+      .select('id,title_en,title_ar,description_en,description_ar,researcher_name,institution,language,estimated_minutes,response_count,ethics_approved,ethics_reference')
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(50)
+      .abortSignal(controller.signal);
+    if (error) throw error;
+    return data as SurveyCardData[];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+let pending: Promise<SurveyCardData[]> | undefined;
 export default function Surveys() {
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [surveys, setSurveys] = useState<SurveyCardData[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!supabaseConfigured) { setLoading(false); return; }
-    (async () => {
-      const { data, error } = await supabase
-        .from('surveys')
-        .select('id,title_en,title_ar,description_en,description_ar,researcher_name,institution,language,estimated_minutes,response_count,ethics_approved,ethics_reference')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (!error && data) setSurveys(data as SurveyCardData[]);
-      setLoading(false);
-    })();
-  }, []);
+    let active = true;
+    setLoading(true);
+    setFailed(false);
+    pending ??= fetchSurveys().finally(() => { pending = undefined; });
+    pending.then(data => { if (active) setSurveys(data); })
+      .catch(() => { if (active) setFailed(true); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [attempt]);
 
   return (
     <Layout>
@@ -52,6 +71,8 @@ export default function Surveys() {
               <div style={{ fontSize: 40, marginBottom: 12 }}>...</div>
               <p style={{ color: 'var(--text-muted)' }}>Loading surveys...</p>
             </div>
+          ) : failed ? (
+            <div role="alert">Unable to load surveys. <button className="btn btn-outline" onClick={() => setAttempt(n => n + 1)}>Try again</button></div>
           ) : surveys.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '60px 0' }}>
               <div style={{ fontSize: 48, marginBottom: 16 }}>📋</div>
@@ -61,7 +82,7 @@ export default function Surveys() {
               </p>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(380px,1fr))', gap: 28, marginBottom: 56 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,380px),1fr))', gap: 28, marginBottom: 56 }}>
               {surveys.map(s => <SurveyCard key={s.id} survey={s} />)}
             </div>
           )}

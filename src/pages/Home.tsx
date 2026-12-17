@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
 
+import { useState } from 'react';
+
 export default function Home() {
+  const [playing, setPlaying] = useState(false);
   return <Layout>
     <div className="editorial-home container">
       <header className="editorial-intro">
@@ -14,7 +17,7 @@ export default function Home() {
       </header>
       <div className="editorial-lead">
         <figure>
-          <img src="/images/dr_salim_presentation.jpg" width="1600" height="1066" alt="A speaker addressing an audience during a medical teaching session" fetchPriority="high" />
+          <img src="/images/presentation.webp" srcSet="/images/presentation-small.webp 640w, /images/presentation.webp 1200w" sizes="(max-width: 800px) 100vw, 55vw" width="1600" height="1066" alt="A speaker addressing an audience during a medical teaching session" fetchPriority="high" />
           <figcaption>From the academy archive <span>Teaching & discussion</span></figcaption>
         </figure>
         <aside className="editorial-notices" aria-label="Learning and participant access">
@@ -29,7 +32,14 @@ export default function Home() {
           <article>
             <p className="editorial-kicker">Berlin · <time dateTime="2026-11-06">6 November 2026</time></p>
             <h3>Bayan: Medical Education Without Borders</h3>
-            <iframe src="https://www.youtube.com/embed/yM4mUruCxCk" title="Dr. Abdullah Al Alawi’s Bayan pitch at Falling Walls Berlin 2026" loading="lazy" style={{ width: '100%', aspectRatio: '16 / 9', border: 0 }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+            {playing ? (
+  <iframe src="https://www.youtube.com/embed/yM4mUruCxCk?autoplay=1" title="Dr. Abdullah Al Alawi’s Bayan pitch at Falling Walls Berlin 2026"  style={{ width: '100%', aspectRatio: '16 / 9', border: 0 }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+            ) : (
+              <button type="button" onClick={() => setPlaying(true)} aria-label="Play the Berlin pitch" style={{display:'grid',placeItems:'center',width:'100%',aspectRatio:'16 / 9',background:'var(--primary)',border:0,cursor:'pointer'}}>
+                <img src="https://i.ytimg.com/vi/yM4mUruCxCk/hqdefault.jpg" loading="lazy" alt="" style={{gridArea:'1 / 1',width:'100%',height:'100%',objectFit:'cover',minHeight:0}} />
+                <span style={{gridArea:'1 / 1',background:'#102c42',color:'white',padding:'12px 20px',borderRadius:24}}>▶ Play video</span>
+              </button>
+            )}
             <p>After winning first place at Falling Walls Lab Oman, Dr. Abdullah Al Alawi took Bayan to the finals in Berlin—presenting his vision for widening access to medical education.</p>
             <a className="editorial-link" href="https://www.youtube.com/watch?v=yM4mUruCxCk" target="_blank" rel="noopener noreferrer">Watch the Berlin pitch ↗</a>
             <p className="editorial-footnote">Video hosted by MedResearch Academy. Event and original broadcast: Falling Walls Foundation.</p>

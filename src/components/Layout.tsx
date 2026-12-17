@@ -22,7 +22,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <nav aria-label="Main navigation" onKeyDown={e => { if(e.key === 'Escape') { setMenuOpen(false); e.currentTarget.querySelector<HTMLButtonElement>('.hamburger')?.focus(); } }}>
         <div className="nav-inner">
           <Link to="/" className="nav-logo">
-            <img src="/images/logo_final_v2.png" alt="MedResearch Academy" style={{height:"52px",width:"auto",objectFit:"contain"}} />
+            <img src="/images/academy-logo.webp" alt="MedResearch Academy" style={{height:"52px",width:"auto",objectFit:"contain"}} />
             <span className="nav-wordmark" aria-hidden="true">MedResearch<br/>Academy</span>
           </Link>
           <div className="nav-links">
@@ -56,7 +56,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <div className="container">
           <div className="footer-grid">
             <div className="footer-brand">
-              <img src="/images/logo_transparent.png" alt="MedResearch Academy" className="footer-logo" style={{height:"70px",width:"auto",objectFit:"contain",marginBottom:"12px"}} />
+              <img src="/images/academy-footer.webp" alt="MedResearch Academy" className="footer-logo" style={{height:"70px",width:"auto",objectFit:"contain",marginBottom:"12px"}} />
               <p>Research. Education. Innovation. A non-profit educational initiative helping healthcare professionals develop research skills, generate evidence and explore practical solutions.</p>
             </div>
             <div>
