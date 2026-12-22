@@ -63,18 +63,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const userType: 'staff' | 'resident' | null = staff ? 'staff' : residentProfile ? 'resident' : null;
-  const isResident = userType === 'resident';
+  const isResident = !!residentProfile;
 
-  async function loadResidentProfile(userId: string, userEmail: string | undefined) {
+  async function loadResidentProfile(userId: string, current: () => boolean, linkedOnly = false) {
     const selectFields = 'id, study_id, study_participant_id, email, full_name, primary_site, pgy_level, program, enrollment_date, auth_user_id, demographics_completed, baseline_completed, phone';
 
     // First try by auth_user_id
-    const { data: byId } = await supabase
+    const { data: byId, error } = await supabase
       .from('burnout_participants')
       .select(selectFields)
       .eq('auth_user_id', userId)
-      .limit(1)
-      .single();
+      .eq('status', 'active')
+      .maybeSingle();
+
+    if (!current()) return;
+    if (error || (linkedOnly && !byId)) {
+      setResidentProfile(null);
+      return;
+    }
 
     if (byId) {
       setResidentProfile(byId);
@@ -86,7 +92,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const session = await supabase.auth.getSession();
       const token = session.data.session?.access_token;
-      if (token) {
+      if (token && current() && session.data.session?.user.id === userId) {
         let enrollmentToken: string | null = null;
         try {
           enrollmentToken = localStorage.getItem(ENROLLMENT_TOKEN_KEY);
@@ -105,9 +111,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .from('burnout_participants')
             .select(selectFields)
             .eq('auth_user_id', userId)
-            .limit(1)
-            .single();
-          if (linked) {
+            .eq('status', 'active')
+            .maybeSingle();
+          if (linked && current()) {
             if (enrollmentToken) {
               try {
                 localStorage.removeItem(ENROLLMENT_TOKEN_KEY);
@@ -124,10 +130,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Server link failed, fall through
     }
 
-    setResidentProfile(null);
+    if (current()) setResidentProfile(null);
   }
 
-  async function loadStaffProfile(userId: string, userEmail: string | undefined) {
+  async function loadStaffProfile(userId: string, current: () => boolean) {
     const { data: staffRow } = await supabase
       .from('staff')
       .select('id, email, full_name, title, primary_site')
@@ -136,16 +142,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .limit(1)
       .single();
 
+    if (!current()) return;
     if (!staffRow) {
       setStaff(null);
       setStudyRoles([]);
       // Staff not found — try resident profile
-      await loadResidentProfile(userId, userEmail);
+      await loadResidentProfile(userId, current);
       return;
     }
 
     setStaff(staffRow);
-    setResidentProfile(null);
+    // A staff role must not mask an existing study enrolment. Never auto-link staff by email.
+    await loadResidentProfile(userId, current, true);
+    if (!current()) return;
 
     const { data: roles } = await supabase
       .from('staff_study_roles')
@@ -153,7 +162,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .eq('staff_id', staffRow.id)
       .limit(50);
 
-    if (roles) {
+    if (roles && current()) {
       setStudyRoles(
         roles.map((r: any) => ({
           study_id: r.study_id,
@@ -171,21 +180,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-      if (s?.user) {
-        loadStaffProfile(s.user.id, s.user.email).finally(() => setLoading(false));
-      } else {
-        setLoading(false);
-      }
-    }).catch(() => setLoading(false));
-
+    let generation = 0;
+    let previous: string | undefined;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+      const id = ++generation;
+      const current = () => id === generation;
+      if (previous !== s?.user.id) {
+        setStaff(null);
+        setResidentProfile(null);
+        setStudyRoles([]);
+        setLoading(!!s);
+        previous = s?.user.id;
+      }
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
-        loadStaffProfile(s.user.id, s.user.email).finally(() => setLoading(false));
+        setTimeout(() => {
+          if (current()) void loadStaffProfile(s.user.id, current).finally(() => {
+            if (current()) setLoading(false);
+          });
+        }, 0);
       } else {
         setStaff(null);
         setStudyRoles([]);
@@ -194,7 +208,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => { generation++; subscription.unsubscribe(); };
   }, []);
 
   async function signIn(email: string) {

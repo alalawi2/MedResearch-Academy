@@ -437,6 +437,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   for (const p of participants as Participant[]) {
     try {
     if (!/^RES-\d+$/.test(p.study_participant_id)) continue;
+    // Short grace period for the two accounts affected by the dual-role login incident.
+    if (Date.now() < Date.parse('2026-12-25T00:00:00+04:00') &&
+        ['RES-001', 'RES-009'].includes(p.study_participant_id)) continue;
     if (!p.email) continue;
 
     const submitted = submittedByResident.get(p.id) || new Set();

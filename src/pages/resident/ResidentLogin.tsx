@@ -126,6 +126,12 @@ function LoginForm() {
             <div style={{color:'var(--text-muted)',fontSize:14}}>Verifying your account...</div>
           </div>
 
+        ) : user && staff && !residentProfile ? (
+          <div role="status">
+            <p>Signed in, but no active resident profile could be loaded. If you are also a participant, contact study support before enrolling again.</p>
+            <Link to="/dashboard">Staff dashboard</Link> · <Link to="/contact">Study support</Link>
+            <button type="button" onClick={handleSignOut}>Sign out</button>
+          </div>
         ) : authenticatedButNoProfile ? (
           <div>
             <div style={{background:'#fef3c7',border:'1px solid #fde68a',borderRadius:12,padding:'20px',textAlign:'center',marginBottom:16}}>
