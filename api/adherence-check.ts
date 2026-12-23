@@ -15,6 +15,10 @@ export default async function handler(req:any,res:any){
    const c=coverage.get(p.id)!;
    let action=c.state;
    if(c.state==='ready')action=c.pct!>=70?'ok':cooldown.has(p.id+':data_gap')?'cooldown':!p.email?'no_email':'data_gap_reminder';
+   if(c.state==='ready' && c.pct!<70){
+    if(c.recentRecorded>=5)action='recently_recovered';
+    else if(c.recentRecorded===0 && alerts.some(a=>a.resident_id===p.id && a.notification_kind==='data_gap' && Date.parse(a.created_at)>Date.now()-28*86400000))action='technical_review';
+   }
    if(c.state==='connection_review')action=cooldown.has(p.id+':connection')?'connection_cooldown':!p.email?'no_email':'connection_reminder';
    if(action==='data_gap_reminder'&&!dryRun){
     const body={from:'WHOOP Resident Study Team <info@medresearch-academy.om>',to:[p.email],subject:'OMSB Burnout Study — WHOOP data check',html:`<p>Dear ${escapeHtml(p.full_name||'Participant')},</p><p>Our research database contains WHOOP data on ${c.recorded} of ${c.expected} completed days (${c.pct}%) in the period starting ${c.start} and ending before ${c.end} (Oman time).</p><p>This measures available research data, not continuous wear time. Missing records do not establish that you were not wearing your device.</p><p>Please check that your WHOOP app is syncing. If you have been wearing it normally, let us know so we can investigate the connection. You do not need to repeat any completed assessment.</p><p>WHOOP Resident Study Team</p>`};

@@ -14,12 +14,12 @@ import { blocksForYear, academicYearStart, omanToday } from '../shared/burnout-c
 //
 // Resident reminders:
 //   Enrollment: Day 3 gentle, Day 7 urgent
-//   Current block: 5-level escalation (Day 0→1→2→3→4→coordinator)
+//   Current block: opening and two deadline reminders
 //   Missed blocks: reminder with list of missed blocks
 //
 // Team reports:
-//   Daily enrollment summary (replaces daily-enrollment-report)
-//   Coordinator reports for missed blocks (grouped by coordinator)
+//   Weekly team summary
+//   Coordinator summaries are handled by coordinator-adherence-report.
 // ============================================================================
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL!;
@@ -40,14 +40,6 @@ const TEAM_EMAILS = [
   'nuhahabsi7@gmail.com',
   'altaeiomar11@gmail.com',
   'd.alaamri@squ.edu.om',
-];
-
-const PI_EMAILS = ['dr.abdullahalalawi@gmail.com', 'mrawahi@squ.edu.om'];
-
-const COORDINATOR_CC = [
-  'tamadhiralmahrouqi@gmail.com',
-  'dr.abdullahalalawi@gmail.com',
-  'mrawahi@squ.edu.om',
 ];
 
 // Block schedule: 13 blocks of ~4 weeks each (OMSB academic year Sep-Aug)
@@ -111,14 +103,10 @@ function getCurrentBlock(today: Date, allBlocks: BlockDates[]): CurrentBlock | n
 // Window opens day 15, block ends ~day 28.
 //   Window open:       "Assessment available" (level 1)
 //   4 days before end: "Friendly reminder" (level 2)
-//   1 day before end:  "Due tomorrow" (level 3)
-//   3 days after end:  "Overdue" (level 4)
-//   7 days after end:  Coordinator escalation (level 5)
+//   1 day before end:  "Due soon" (level 3)
 function getEscalationLevel(daysOverdue: number, blockEndDate: Date, todayUTC: Date): number {
   const daysAfterEnd = Math.floor((todayUTC.getTime() - blockEndDate.getTime()) / (1000 * 60 * 60 * 24));
 
-  if (daysAfterEnd >= 7) return 5;   // Coordinator escalation — 7 days AFTER block ended
-  if (daysAfterEnd >= 3) return 4;   // Overdue — 3 days after block ended
   if (daysAfterEnd >= -1) return 3;  // Due soon — last day of block or 1 day after
   if (daysAfterEnd >= -4) return 2;  // Friendly reminder — 4 days before end
   if (daysOverdue >= 0) return 1;    // Assessment available — window just opened
@@ -190,7 +178,7 @@ function missedBlockReminderHtml(name: string, missedBlocks: BlockDates[], login
 </div>
 <div style="background: #fff; border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 12px 12px;">
   <p>Dear ${name},</p>
-  <p>You have not yet completed your end-of-block assessment for:</p>
+  <p>We could not find a saved assessment for the following period(s). If you already submitted, please reply with the block number so we can check. Do not submit twice:</p>
   <ul style="line-height: 1.8; color: #b45309;">${blockList}</ul>
   <p>Your assessment data is essential for correlating with your WHOOP biophysical measurements. <strong>Late submissions are now enabled</strong> — please reflect on your experience during that rotation period when answering.</p>
   <div style="text-align: center; margin: 24px 0;">
@@ -200,65 +188,7 @@ function missedBlockReminderHtml(name: string, missedBlocks: BlockDates[], login
 </div></div>`;
 }
 
-function coordinatorEscalationHtml(
-  coordName: string,
-  currentBlockOverdue: Array<{ name: string; email: string | null; phone: string | null; daysOverdue: number }>,
-  missedBlockResidents: Array<{ name: string; phone: string | null; missedBlocks: string[] }>,
-  currentBlockNum: number | null,
-): string {
-  let sections = '';
-
-  if (currentBlockOverdue.length > 0 && currentBlockNum) {
-    const rows = currentBlockOverdue.map(r => `
-      <tr>
-        <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-weight: 600;">${r.name}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">${r.phone || '-'}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; color: #dc2626; font-weight: 700;">${r.daysOverdue} days</td>
-      </tr>`).join('');
-
-    sections += `<h3 style="color: #dc2626; margin: 16px 0 8px;">Current Block ${currentBlockNum} — Overdue</h3>
-    <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px;">
-      <thead><tr style="background: #f9fafb;">
-        <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">Name</th>
-        <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">Phone</th>
-        <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">Overdue</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-  }
-
-  if (missedBlockResidents.length > 0) {
-    const rows = missedBlockResidents.map(r => `
-      <tr>
-        <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-weight: 600;">${r.name}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #e5e7eb;">${r.phone || '-'}</td>
-        <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; color: #b45309;">${r.missedBlocks.join(', ')}</td>
-      </tr>`).join('');
-
-    sections += `<h3 style="color: #b45309; margin: 16px 0 8px;">Missed Past Blocks</h3>
-    <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-      <thead><tr style="background: #f9fafb;">
-        <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">Name</th>
-        <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">Phone</th>
-        <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">Missed</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-  }
-
-  return `<div style="font-family: Arial, sans-serif; max-width: 700px; margin: 0 auto; color: #333;">
-<div style="background: #dc2626; padding: 20px; border-radius: 12px 12px 0 0; text-align: center;">
-  <h1 style="color: white; margin: 0; font-size: 18px;">Your Residents — Action Required</h1>
-</div>
-<div style="background: #fff; border: 1px solid #e5e7eb; border-top: none; padding: 24px; border-radius: 0 0 12px 12px;">
-  <p>Dear ${coordName},</p>
-  <p>The following residents assigned to you need follow-up. Please contact them directly (phone or in-person).</p>
-  ${sections}
-  <p style="font-size: 13px; color: #666;">Once a resident completes their assessment, they are automatically removed from future reports.</p>
-</div></div>`;
-}
-
-function dailyTeamReportHtml(
+function weeklyTeamReportHtml(
   today: string,
   participants: Participant[],
   submittedByResident: Map<string, Set<string>>,
@@ -273,9 +203,8 @@ function dailyTeamReportHtml(
   const formsComplete = real.filter(p => p.demographics_completed && p.baseline_completed).length;
   const incomplete = real.filter(p => !p.demographics_completed || !p.baseline_completed);
 
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const newToday = real.filter(p => p.enrollment_date === today);
-  const newYesterday = real.filter(p => p.enrollment_date === yesterday);
+  const weekStart = new Date(Date.parse(today) - 6*86400000).toISOString().slice(0,10);
+  const newThisWeek = real.filter(p => p.enrollment_date && p.enrollment_date >= weekStart && p.enrollment_date <= today);
 
   // Block completion summary
   const todayUTC = new Date(today + 'T00:00:00Z');
@@ -322,7 +251,7 @@ function dailyTeamReportHtml(
 
   return `<div style="font-family:Arial,sans-serif;max-width:750px;margin:0 auto;color:#333">
 <div style="background:#1e3a5f;padding:20px;border-radius:12px 12px 0 0;text-align:center">
-  <h1 style="color:white;margin:0;font-size:18px">Daily Study Report</h1>
+  <h1 style="color:white;margin:0;font-size:18px">Weekly Study Report</h1>
   <p style="color:rgba(255,255,255,0.7);margin:4px 0 0;font-size:13px">OMSB Resident Burnout Study — ${today}</p>
 </div>
 <div style="background:#fff;border:1px solid #e5e7eb;border-top:none;padding:24px;border-radius:0 0 12px 12px">
@@ -334,7 +263,7 @@ function dailyTeamReportHtml(
     <td style="padding:8px;background:#f0fdf4;border-radius:8px;text-align:center;width:16%"><strong style="font-size:24px;color:#0f766e">${demoComplete}</strong><br><span style="font-size:11px;color:#666">Demo</span></td>
     <td style="padding:8px;background:#f0fdf4;border-radius:8px;text-align:center;width:16%"><strong style="font-size:24px;color:#0f766e">${baselineComplete}</strong><br><span style="font-size:11px;color:#666">Baseline</span></td>
     <td style="padding:8px;background:${incomplete.length > 0 ? '#fef2f2' : '#f0fdf4'};border-radius:8px;text-align:center;width:16%"><strong style="font-size:24px;color:${incomplete.length > 0 ? '#dc2626' : '#0f766e'}">${incomplete.length}</strong><br><span style="font-size:11px;color:#666">Incomplete</span></td>
-    <td style="padding:8px;background:${newToday.length > 0 ? '#fffbeb' : '#f0fdf4'};border-radius:8px;text-align:center;width:16%"><strong style="font-size:24px;color:#f59e0b">${newToday.length + newYesterday.length}</strong><br><span style="font-size:11px;color:#666">New (48h)</span></td>
+    <td style="padding:8px;background:${newThisWeek.length > 0 ? '#fffbeb' : '#f0fdf4'};border-radius:8px;text-align:center;width:16%"><strong style="font-size:24px;color:#f59e0b">${newThisWeek.length}</strong><br><span style="font-size:11px;color:#666">New (7 days)</span></td>
   </tr>
 </table>
 
@@ -349,7 +278,7 @@ ${incomplete.length > 0 ? `<h3 style="font-size:13px;color:#dc2626;margin:16px 0
 <tbody>${incompleteRows}</tbody></table>` : ''}
 
 <hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0"/>
-<p style="font-size:11px;color:#888">Automated daily report — OMSB Resident Burnout Study Platform</p>
+<p style="font-size:11px;color:#888">Automated weekly report — OMSB Resident Burnout Study Platform</p>
 </div></div>`;
 }
 
@@ -381,12 +310,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const loginUrl = `${SITE_URL}/resident/login`;
 
   // Get all active participants
-  const { data: participants } = await supabase
+  const { data: participants, error: participantError } = await supabase
     .from('burnout_participants')
     .select('id, study_id, study_participant_id, full_name, email, phone, enrollment_date, created_at, demographics_completed, baseline_completed, whoop_user_id, auth_user_id, coordinator_group, coordinator_name, coordinator_email')
     .eq('status', 'active')
     .limit(500);
 
+  if (participantError) return res.status(503).json({error:"Cannot verify enrollment; no reminders sent."});
   if (!participants || participants.length === 0) {
     return res.json({ message: 'No active participants' });
   }
@@ -406,9 +336,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // Get existing reminders to track escalation
   let existingReminders:any[];
-  try{existingReminders=await allRows(()=>supabase.from('questionnaire_reminders').select('id,resident_id,block_number,academic_year,level').order('id'));}
+  try{existingReminders=await allRows(()=>supabase.from('questionnaire_reminders').select('id,resident_id,block_number,academic_year,level,created_at').order('id'));}
   catch{return res.status(503).json({error:'Unable to verify reminder history; no reminders sent.'});}
 
+  const recentlyContacted = new Set(existingReminders.filter(r => Date.parse(r.created_at) > today.getTime()-48*3600000).map(r => r.resident_id));
   const maxLevelByResidentBlock = new Map<string, number>();
   for (const r of (existingReminders ?? [])) {
     const key = r.block_number === 0 ? `${r.resident_id}:0` : `${r.resident_id}:${r.block_number}:${r.academic_year}`;
@@ -426,12 +357,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     failed_reports: 0,
   };
 
-  // Per-coordinator data for combined report
-  const coordCurrentOverdue = new Map<string, Array<{ name: string; email: string | null; phone: string | null; daysOverdue: number }>>();
-  const coordMissedBlocks = new Map<string, Array<{ name: string; phone: string | null; missedBlocks: string[] }>>();
-  const coordNames = new Map<string, string>();
-  const coordinatorLogs=new Map<string,any[]>();
-
   const pastBlocks = allBlocks.filter(b => b.end < todayUTC);
 
   for (const p of participants as Participant[]) {
@@ -441,6 +366,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (Date.now() < Date.parse('2026-12-25T00:00:00+04:00') &&
         ['RES-001', 'RES-009'].includes(p.study_participant_id)) continue;
     if (!p.email) continue;
+    if (recentlyContacted.has(p.id)) continue;
 
     const submitted = submittedByResident.get(p.id) || new Set();
     if(!p.enrollment_date)continue;
@@ -466,7 +392,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             [p.email],
             shouldSendDay7 ? 'OMSB Burnout Study — Please Complete Your Enrollment Forms' : 'OMSB Burnout Study — Enrollment Setup Reminder',
             enrollmentReminderHtml(p.full_name || 'Participant', missing, loginUrl, daysSinceEnrollment),
-            shouldSendDay7 ? PI_EMAILS : undefined,
+            undefined,
             `enrollment-${p.id}-${targetLevel}`,
           );
 
@@ -476,6 +402,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             sent_to: [p.email], missing_items: missing,
           }));
           summary.enrollment_reminders++;
+          continue;
         }
       }
     }
@@ -491,35 +418,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (!p.baseline_completed) missing.push('Baseline assessment');
         missing.push(`Block ${currentBlock.block} questionnaire (CBI, PHQ-9, GAD-7, ISI, WHO-5)`);
 
-        if (level <= 4) {
           await sendEmail(
             [p.email],
             level === 1 ? `OMSB Burnout Study — Block ${currentBlock.block} Assessment Now Open`
-              : level === 2 ? `Reminder: Block ${currentBlock.block} Assessment — Due Soon`
-              : level === 3 ? `Reminder: Block ${currentBlock.block} Assessment — Due Tomorrow`
-              : `Block ${currentBlock.block} Assessment Overdue — Please Submit`,
+              : `Reminder: Block ${currentBlock.block} Assessment — Due Soon`,
             blockReminderHtml(p.full_name || 'Participant', level, currentBlock.block, loginUrl, missing),
-            PI_EMAILS,
+            undefined,
             `block-${p.id}-${currentBlock.academicYear}-${currentBlock.block}-${level}`,
           );
           summary.current_block_reminders++;
-        }
-
-        if (level >= 5 && p.coordinator_email) {
-          const ce = p.coordinator_email;
-          if (!coordCurrentOverdue.has(ce)) coordCurrentOverdue.set(ce, []);
-          coordNames.set(ce, p.coordinator_name || 'Coordinator');
-          coordCurrentOverdue.get(ce)!.push({ name: p.full_name || 'Unknown', email: p.email, phone: p.phone, daysOverdue: currentBlock.daysOverdue });
-        }
 
         const reminderRecord={
           study_id: p.study_id, resident_id: p.id, block_number: currentBlock.block, level,
           academic_year: currentBlock.academicYear,
-          reminder_type: level <= 2 ? 'email_gentle' : level <= 4 ? 'email_firm' : 'coordinator_escalation',
-          sent_to: level>=5?[p.coordinator_email]:[p.email], missing_items: missing,
+          reminder_type: level <= 2 ? 'email_gentle' : 'email_firm',
+          sent_to: [p.email], missing_items: missing,
         };
-        if(level<=4&&!dryRun)checked(await supabase.from('questionnaire_reminders').insert(reminderRecord));
-        else if(p.coordinator_email)coordinatorLogs.set(p.coordinator_email,[...(coordinatorLogs.get(p.coordinator_email)||[]),reminderRecord]);
+        if(!dryRun)checked(await supabase.from('questionnaire_reminders').insert(reminderRecord));
+        continue;
       }
     }
 
@@ -568,48 +484,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         summary.missed_block_reminders++;
       }
 
-      // Collect for coordinator report
-      if (p.coordinator_email) {
-        const ce = p.coordinator_email;
-        if (!coordMissedBlocks.has(ce)) coordMissedBlocks.set(ce, []);
-        coordNames.set(ce, p.coordinator_name || 'Coordinator');
-        coordMissedBlocks.get(ce)!.push({
-          name: p.full_name || 'Unknown', phone: p.phone,
-          missedBlocks: missedPast.map(b => `Block ${b.block} (${b.academicYear})`),
-        });
-      }
     }
     } catch {
       summary.failed_participants.push(p.study_participant_id);
     }
   }
 
-  // ── Send coordinator reports ──
-  const allCoordEmails = new Set([...Array.from(coordCurrentOverdue.keys()), ...Array.from(coordMissedBlocks.keys())]);
-  for (const ce of Array.from(allCoordEmails)) {
-    try {
-    const currentOverdue = coordCurrentOverdue.get(ce) || [];
-    const missed = coordMissedBlocks.get(ce) || [];
-    const coordName = coordNames.get(ce) || 'Coordinator';
-    const totalResidents = currentOverdue.length + missed.length;
-
-    await sendEmail(
-      [ce],
-      `[ACTION REQUIRED] ${totalResidents} Resident${totalResidents > 1 ? 's' : ''} — Outstanding Assessments`,
-      coordinatorEscalationHtml(coordName, currentOverdue, missed, currentBlock?.block || null),
-      COORDINATOR_CC,
-      `coordinator-questionnaires-${ce}-${todayStr}`,
-    );
-    if(!dryRun&&coordinatorLogs.has(ce))checked(await supabase.from('questionnaire_reminders').insert(coordinatorLogs.get(ce)!));
-    summary.coordinator_reports++;
-    } catch { summary.failed_reports++; }
-  }
-
-  // ── Send daily team report ──
-  try { await sendEmail(
+  if (todayUTC.getUTCDay() === 1) try { await sendEmail(
     TEAM_EMAILS,
-    `Burnout Study — Daily Report (${todayStr})`,
-    dailyTeamReportHtml(todayStr, participants as Participant[], submittedByResident, allBlocks, currentBlock),
+    `Burnout Study — Weekly Report (${todayStr})`,
+    weeklyTeamReportHtml(todayStr, participants as Participant[], submittedByResident, allBlocks, currentBlock),
     undefined,
     `team-questionnaires-${todayStr}`,
   ); } catch { summary.failed_reports++; }
