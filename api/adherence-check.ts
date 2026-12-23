@@ -11,7 +11,9 @@ export default async function handler(req:any,res:any){
   const alerts=await allRows(()=>db.from('adherence_alerts').select('id,resident_id,notification_kind,created_at').is('invalidated_at',null).order('created_at',{ascending:false}).order('id'));
   const cooldown=new Set(alerts.filter(a=>Date.parse(a.created_at)>Date.now()-7*86400000).map(a=>`${a.resident_id}:${a.notification_kind}`));
   const dryRun=req.query?.dry_run==='true';const results=[];
+  const failed:string[]=[];
   for(const p of participants){
+   try {
    const c=coverage.get(p.id)!;
    let action=c.state;
    if(c.state==='ready')action=c.pct!>=70?'ok':cooldown.has(p.id+':data_gap')?'cooldown':!p.email?'no_email':'data_gap_reminder';
@@ -32,7 +34,11 @@ export default async function handler(req:any,res:any){
     checked(await db.from('adherence_alerts').insert({study_id:p.study_id,resident_id:p.id,alert_type:'warning',notification_kind:'connection',pct_recorded:null,days_with_data:c.recorded,message_sent_to:[p.email]}));
    }
    results.push({participant:p.study_participant_id,...c,action});
+   } catch {
+    failed.push(p.study_participant_id);
+    results.push({participant:p.study_participant_id,action:'delivery_review'});
+   }
   }
-  return res.json({dry_run:dryRun,checked:results.length,results});
+  return res.status(failed.length?503:200).json({dry_run:dryRun,checked:results.length,results,failed});
  }catch(e:any){return res.status(503).json({error:e.message});}
 }
