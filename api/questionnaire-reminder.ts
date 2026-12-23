@@ -347,7 +347,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (r.level > current) maxLevelByResidentBlock.set(key, r.level);
   }
 
+  let held:Set<string>;
+  try {
+    held=new Set((await allRows(()=>supabase.from('notification_outbox').select('message_key').eq('status','uncertain').order('message_key'))).map(r=>r.message_key));
+  } catch { return res.status(503).json({error:'Cannot verify delivery holds'}); }
   const summary = {
+    delivery_review: [] as string[],
     date: todayStr,
     enrollment_reminders: 0,
     current_block_reminders: 0,
@@ -465,6 +470,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if(missedError)throw new Error('Cannot verify missed-reminder history; no reminder sent.');
 
       if (!recentMissed?.length || Date.parse(recentMissed[0].created_at)<=todayUTC.getTime()-7*86400000) {
+        const missedKey=`missed-${p.id}-after-${recentMissed?.[0]?.id||'initial'}`;
+        if(held.has(missedKey)){
+          summary.delivery_review.push(p.study_participant_id);
+          continue;
+        }
         await sendEmail(
           [p.email],
           missedPast.length === 1
@@ -472,7 +482,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : `OMSB Burnout Study — You Have ${missedPast.length} Missed Block Assessments`,
           missedBlockReminderHtml(p.full_name || 'Participant', missedPast, loginUrl),
           undefined,
-          `missed-${p.id}-after-${recentMissed?.[0]?.id||'initial'}`,
+          missedKey,
         );
 
         if(!dryRun)checked(await supabase.from('questionnaire_reminders').insert({
